@@ -2,11 +2,6 @@
 
 This document provides an overview and examples of various SQL queries performed on the `employees` table. These examples demonstrate common aggregate functions, string manipulations, and data retrieval techniques.
 
-## Table of Contents
-- 🔹 [Aggregate Functions 🎉](#aggregate-functions-)
-- 🔹 [User Account Queries 👤](#user-account-queries-)
-- 🔹 [Employee Data Queries 📋](#employee-data-queries-)
-
 ---
 
 ## 🔹 Aggregate Functions 🎉

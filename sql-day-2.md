@@ -150,3 +150,17 @@ SELECT USERNAME, USER_ID, ACCOUNT_STATUS, CREATED, LAST_LOGIN FROM dba_users WHE
 
 ---
 
+6. **Select Database Name and Open Mode 🔐**  
+
+```
+SELECT NAME, OPEN_MODE FROM v$database;
+```
+
+---
+
+7. **Select Employees with Commission 📊**
+
+```
+SELECT EMPLOYEE_ID, FIRST_NAME, LAST_NAME, JOB_ID, SALARY, COMMISSION_PCT FROM employees WHERE LAST_NAME LIKE '%e%' AND COMMISSION_PCT IS NOT NULL;
+```
+---

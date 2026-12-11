@@ -31,3 +31,77 @@ flowchart LR
     end
 
     IAP -->|"Tag-Matched Ingress"| VM1
+```
+
+# Lab: Billing Guardrails & Global Custom VPC
+
+> **Goal:** Protect your $200 credits on Day 1 and experience GCP's biggest architectural difference from Azure/OCI—a single **Global VPC** spanning two continents (`asia-south1` Mumbai and `us-central1` Iowa) with **zero peering required**.  
+> **Estimated Cost:** `$0.00` *(stays inside Free Tier / zero-cost networking)*
+
+---
+
+## Step 1: Create a Clean Project & Set Credit Guardrails
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/).
+2. Click the **Project Selector** dropdown at the top-left → **New Project**:
+   - **Project name:** `gcp-lab-network-01`
+   - **Billing account:** Select your `$200` credits billing account → **Create** → switch into the new project.
+3. Open the left navigation menu (`☰`) → **Billing** → **Budgets & alerts** → **Create Budget**:
+   - **Name:** `200-credit-guardrail`
+   - **Time range:** `Monthly` → **Projects:** `Select All` → **Next**
+   - **Budget type:** `Specified amount` → **Target amount:** `160` *(leaves a $40 safety buffer)* → **Next**
+   - **Threshold rules:** Set `25%`, `50%`, `75%`, and `90%` on **Actual spend**, check **Email alerts to billing admins and users** → **Finish**.
+
+---
+
+## Step 2: Enable Compute API & Build a Global Custom VPC
+
+1. Go to `☰` → **APIs & Services** → **Library** → search **Compute Engine API** → click **Enable**.
+2. Go to `☰` → **VPC network** → **VPC networks**.
+   > **Architectural Note:** Notice the `default` VPC (auto-mode) that GCP creates—**never use auto-mode in production** because its `10.128.0.0/9` ranges collide with on-prem and Azure CIDRs.
+3. Click **Create VPC network** and configure the following:
+   - **Name:** `global-prod-vpc`
+   - **Subnet creation mode:** `Custom`
+   - **Dynamic routing mode:** `Global` *(lets a single Cloud Router advertise routes across regions later, unlike Azure/OCI regional routers)*
+
+| Subnet Name | Region | IPv4 Range | Private Google Access | Flow Logs |
+| :--- | :--- | :--- | :--- | :--- |
+| `sub-mumbai-app` | `asia-south1` *(Mumbai)* | `10.10.1.0/24` | `On` | `On` *(50% sampling)* |
+| `sub-iowa-db` | `us-central1` *(Iowa)* | `10.10.2.0/24` | `On` | `On` |
+
+4. Scroll to the bottom and click **Equivalent Command Line** before hitting **Create**—inspect the `gcloud compute networks create` command so you map the UI clicks to CLI flags, then click **Create**.
+
+---
+
+## Step 3: Create Least-Privilege Firewall Rules (Tag-Based)
+
+Go to **VPC network** → **Firewall** → **Create Firewall Rule** and create the following two rules:
+
+| Rule Name | Direction / Action | Targets | Source IPv4 Ranges | Protocols & Ports | Purpose |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `allow-iap-ssh` | `Ingress` / `Allow` | Specified target tags: `ssh-iap` | `35.235.240.0/20` | `TCP: 22` | Allows SSH via Google Identity-Aware Proxy without assigning public IPs to VMs |
+| `allow-internal-icmp-http` | `Ingress` / `Allow` | All instances in the network | `10.10.1.0/24`, `10.10.2.0/24` | `TCP: 80, 443`, `ICMP` | Enables private cross-subnet web traffic and connectivity checks |
+
+---
+
+## Step 4: Verify Cross-Region Routing (Zero Peering Needed)
+
+1. Go to **Compute Engine** → **VM instances** → **Create Instance** and deploy two private-only VMs:
+
+| Instance Name | Zone | Machine Type | Network / Subnet | Network Tags | External IPv4 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `vm-mumbai` | `asia-south1-a` | `e2-micro` | `global-prod-vpc` / `sub-mumbai-app` | `ssh-iap` | `None` *(private-only)* |
+| `vm-iowa` | `us-central1-a` | `e2-micro` | `global-prod-vpc` / `sub-iowa-db` | `ssh-iap` | `None` *(private-only)* |
+
+2. Click **SSH** next to `vm-mumbai` *(connects securely over IAP with zero public IP)* and run:
+   ```bash
+   ping -c 4 <PRIVATE_IP_OF_VM_IOWA>
+   ```
+3. You will see low-latency private ICMP replies across continents over Google's global backbone with **zero VNet peering or DRG attachments**.
+
+---
+
+## Step 5: Clean Up (Protect Your Credits)
+
+- **Delete:** Both `vm-mumbai` and `vm-iowa` under **Compute Engine** → **VM instances** once the `ping` succeeds.
+- **Keep:** `global-prod-vpc` and your billing budget *(they cost `$0/month`)*.

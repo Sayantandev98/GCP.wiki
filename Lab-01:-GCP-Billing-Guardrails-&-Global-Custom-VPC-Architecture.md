@@ -46,6 +46,9 @@ flowchart LR
 2. Click the **Project Selector** dropdown at the top-left → **New Project**:
    - **Project name:** `gcp-lab-network-01`
    - **Billing account:** Select your `$200` credits billing account → **Create** → switch into the new project.
+
+<img width="1127" height="502" alt="image" src="https://github.com/user-attachments/assets/a5d1c60b-243e-4a42-8c86-c4132510ed35" />
+
 3. Open the left navigation menu (`☰`) → **Billing** → **Budgets & alerts** → **Create Budget**:
    - **Name:** `200-credit-guardrail`
    - **Time range:** `Monthly` → **Projects:** `Select All` → **Next**
@@ -57,6 +60,11 @@ flowchart LR
 ## Step 2: Enable Compute API & Build a Global Custom VPC
 
 1. Go to `☰` → **APIs & Services** → **Library** → search **Compute Engine API** → click **Enable**.
+
+<img width="1821" height="552" alt="image" src="https://github.com/user-attachments/assets/df03f4ac-2fc1-451e-9b4c-343b59a09b61" />
+
+<img width="1372" height="368" alt="image" src="https://github.com/user-attachments/assets/51238334-1a9a-491f-b1af-f49ef3b0f84b" />
+
 2. Go to `☰` → **VPC network** → **VPC networks**.
    > **Architectural Note:** Notice the `default` VPC (auto-mode) that GCP creates—**never use auto-mode in production** because its `10.128.0.0/9` ranges collide with on-prem and Azure CIDRs.
 3. Click **Create VPC network** and configure the following:
